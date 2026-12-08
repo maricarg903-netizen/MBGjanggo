@@ -21,6 +21,8 @@ services:
         generateValue: true
       - key: DJANGO_DEBUG
         value: "False"
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: "https://mbgjanggo.onrender.com"
       - key: PYTHON_VERSION
         value: "3.13.7"
       # Optional first-deploy admin account. Leave blank to skip creation and
