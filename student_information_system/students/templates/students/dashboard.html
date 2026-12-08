@@ -1,0 +1,43 @@
+{% extends 'students/base.html' %}
+
+{% block title %}Dashboard | Student Management System{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 mb-1">Dashboard</h1>
+    <p class="text-muted mb-0">Manage student and teacher records from one place.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card page-card h-100">
+            <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="text-muted">Students</div>
+                    <div class="display-6 fw-semibold">{{ student_count }}</div>
+                </div>
+                <i class="bi bi-mortarboard fs-1 text-success" aria-hidden="true"></i>
+            </div>
+            <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                <a href="{% url 'student_create' %}" class="btn btn-success">Add Student</a>
+                <a href="{% url 'student_list' %}" class="btn btn-outline-secondary">View Students</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card page-card h-100">
+            <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                <div>
+                    <div class="text-muted">Teachers</div>
+                    <div class="display-6 fw-semibold">{{ teacher_count }}</div>
+                </div>
+                <i class="bi bi-person-workspace fs-1 text-success" aria-hidden="true"></i>
+            </div>
+            <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                <a href="{% url 'teacher_create' %}" class="btn btn-success">Add Teacher</a>
+                <a href="{% url 'teacher_list' %}" class="btn btn-outline-secondary">View Teachers</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

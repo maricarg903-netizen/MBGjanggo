@@ -52,7 +52,7 @@ The deploy is finished when the health check at `/students/list/` passes.
 
 ### 3. First login
 
-- App: `https://<your-service>.onrender.com/` (redirects to the student list)
+- App: `https://<your-service>.onrender.com/` (opens the dashboard)
 - Admin: `https://<your-service>.onrender.com/admin/`
 
 If you skipped the superuser variables, open the Render **Shell** and run:

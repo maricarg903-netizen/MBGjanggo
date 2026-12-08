@@ -10,8 +10,11 @@ PAGE_SIZE = 10
 
 
 def home(request):
-    """Send visitors to the main student list page."""
-    return redirect('student_list')
+    """Show the dashboard and quick links to student and teacher records."""
+    return render(request, 'students/dashboard.html', {
+        'student_count': Student.objects.count(),
+        'teacher_count': Teacher.objects.count(),
+    })
 
 
 def about(request):

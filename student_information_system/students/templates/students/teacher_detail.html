@@ -22,6 +22,9 @@
                     <dt class="col-sm-4">First Name</dt>
                     <dd class="col-sm-8">{{ teacher.first_name }}</dd>
 
+                    <dt class="col-sm-4">Middle Name</dt>
+                    <dd class="col-sm-8">{{ teacher.middle_name|default:"N/A" }}</dd>
+
                     <dt class="col-sm-4">Last Name</dt>
                     <dd class="col-sm-8">{{ teacher.last_name }}</dd>
 

@@ -4,7 +4,9 @@ from unittest import skipIf
 from django.db import connection
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
+from .forms import StudentForm, TeacherForm
 from .models import Student, Teacher
 
 
@@ -21,6 +23,21 @@ class StudentModelTests(TestCase):
 
         self.assertEqual(student.full_name, 'John Santos')
         self.assertEqual(str(student), '2026-001 - John Santos')
+
+    def test_middle_name_is_included_only_when_provided(self):
+        student = Student(
+            student_id='2026-002',
+            first_name='John',
+            middle_name='Paul',
+            last_name='Santos',
+            email='john@example.com',
+            course='BSIT',
+        )
+        self.assertEqual(student.full_name, 'John Paul Santos')
+
+    def test_id_fields_are_not_form_inputs(self):
+        self.assertNotIn('student_id', StudentForm().fields)
+        self.assertNotIn('employee_id', TeacherForm().fields)
 
 
 class StudentCRUDTests(TestCase):
@@ -39,7 +56,6 @@ class StudentCRUDTests(TestCase):
 
     def valid_payload(self, **overrides):
         data = {
-            'student_id': '2026-100',
             'first_name': 'Juan',
             'last_name': 'Dela Cruz',
             'email': 'juan@example.com',
@@ -49,10 +65,20 @@ class StudentCRUDTests(TestCase):
         data.update(overrides)
         return data
 
-    def test_home_redirects_to_student_list(self):
+    def test_home_displays_dashboard_with_add_links(self):
         response = self.client.get(reverse('home'))
 
-        self.assertRedirects(response, reverse('student_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Dashboard')
+        self.assertContains(response, reverse('student_create'))
+        self.assertContains(response, reverse('teacher_create'))
+
+    def test_root_url_displays_dashboard(self):
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Add Student')
+        self.assertContains(response, 'Add Teacher')
 
     def test_about_page(self):
         response = self.client.get(reverse('about'))
@@ -83,19 +109,31 @@ class StudentCRUDTests(TestCase):
         )
 
         self.assertRedirects(response, reverse('student_list'))
-        self.assertTrue(
-            Student.objects.filter(student_id='2026-100').exists()
+        student = Student.objects.get(first_name='Juan')
+        self.assertRegex(
+            student.student_id,
+            rf'^{timezone.localdate().year}-\d{{3,}}$',
         )
+        self.assertEqual(student.middle_name, '')
 
-    def test_create_student_rejects_duplicate_id(self):
+    def test_generated_student_id_avoids_existing_numbers(self):
+        year = timezone.localdate().year
+        Student.objects.create(
+            student_id=f'{year}-900',
+            first_name='Existing',
+            last_name='Record',
+            email='existing@example.com',
+            course='BSIT',
+            year_level=1,
+        )
         response = self.client.post(
             reverse('student_create'),
-            self.valid_payload(student_id='2026-001'),
+            self.valid_payload(),
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'This student ID is already registered.')
-        self.assertEqual(Student.objects.filter(student_id='2026-001').count(), 1)
+        self.assertRedirects(response, reverse('student_list'))
+        student = Student.objects.get(first_name='Juan')
+        self.assertEqual(student.student_id, f'{year}-901')
 
     def test_create_student_rejects_invalid_year_level(self):
         response = self.client.post(
@@ -105,7 +143,7 @@ class StudentCRUDTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Year level must be between 1 and 4.')
-        self.assertFalse(Student.objects.filter(student_id='2026-100').exists())
+        self.assertFalse(Student.objects.filter(first_name='Juan').exists())
 
     def test_create_student_rejects_invalid_email(self):
         response = self.client.post(
@@ -115,14 +153,14 @@ class StudentCRUDTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Enter a valid email address.')
-        self.assertFalse(Student.objects.filter(student_id='2026-100').exists())
+        self.assertFalse(Student.objects.filter(first_name='Juan').exists())
 
     def test_update_student(self):
         response = self.client.post(
             reverse('student_update', args=[self.student.pk]),
             self.valid_payload(
-                student_id='2026-001',
                 first_name='John Paul',
+                middle_name='',
                 course='BSCS',
                 year_level=4,
             ),
@@ -138,15 +176,18 @@ class StudentCRUDTests(TestCase):
         self.assertEqual(self.student.year_level, 4)
 
     def test_update_student_keeps_own_id(self):
+        student_id = self.student.student_id
         response = self.client.post(
             reverse('student_update', args=[self.student.pk]),
-            self.valid_payload(student_id='2026-001'),
+            self.valid_payload(),
         )
 
         self.assertRedirects(
             response,
             reverse('student_detail', args=[self.student.pk]),
         )
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.student_id, student_id)
 
     def test_delete_confirmation_page(self):
         response = self.client.get(
@@ -230,7 +271,7 @@ class StudentCRUDTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
-        self.assertFalse(Student.objects.filter(student_id='2026-100').exists())
+        self.assertFalse(Student.objects.filter(first_name='Juan').exists())
 
 
 class TeacherCRUDTests(TestCase):
@@ -249,7 +290,6 @@ class TeacherCRUDTests(TestCase):
 
     def valid_payload(self, **overrides):
         data = {
-            'employee_id': 'EMP-100',
             'first_name': 'Jose',
             'last_name': 'Cruz',
             'email': 'jose.cruz@example.com',
@@ -273,28 +313,36 @@ class TeacherCRUDTests(TestCase):
     def test_create_teacher(self):
         response = self.client.post(
             reverse('teacher_create'),
+            self.valid_payload(middle_name='Rafael'),
+        )
+
+        self.assertRedirects(response, reverse('teacher_list'))
+        teacher = Teacher.objects.get(first_name='Jose')
+        self.assertRegex(teacher.employee_id, r'^EMP-\d{3,}$')
+        self.assertEqual(teacher.full_name, 'Jose Rafael Cruz')
+
+    def test_generated_employee_id_avoids_existing_numbers(self):
+        Teacher.objects.create(
+            employee_id='EMP-900',
+            first_name='Existing',
+            last_name='Record',
+            email='existing.teacher@example.com',
+            department='College of Computer Studies',
+            position='Instructor',
+        )
+        response = self.client.post(
+            reverse('teacher_create'),
             self.valid_payload(),
         )
 
         self.assertRedirects(response, reverse('teacher_list'))
-        self.assertTrue(
-            Teacher.objects.filter(employee_id='EMP-100').exists()
-        )
-
-    def test_create_teacher_rejects_duplicate_employee_id(self):
-        response = self.client.post(
-            reverse('teacher_create'),
-            self.valid_payload(employee_id='EMP-001'),
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'This employee ID is already registered.')
+        teacher = Teacher.objects.get(first_name='Jose')
+        self.assertEqual(teacher.employee_id, 'EMP-901')
 
     def test_update_teacher(self):
         response = self.client.post(
             reverse('teacher_update', args=[self.teacher.pk]),
             self.valid_payload(
-                employee_id='EMP-001',
                 position='Professor',
             ),
         )

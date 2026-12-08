@@ -185,7 +185,7 @@
 <body class="d-flex flex-column min-vh-100">
     <nav class="navbar navbar-expand-lg navbar-sms shadow-sm">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'student_list' %}">
+            <a class="navbar-brand fw-bold" href="{% url 'dashboard' %}">
                 <i class="bi bi-mortarboard-fill me-2" aria-hidden="true"></i>
                 Student Management System
             </a>
@@ -196,6 +196,10 @@
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'home' %}active{% endif %}"
+                           href="{% url 'dashboard' %}">Dashboard</a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link {% if 'student' in request.resolver_match.url_name %}active{% endif %}"
                            href="{% url 'student_list' %}">Students</a>
