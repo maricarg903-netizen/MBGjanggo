@@ -1,4 +1,4 @@
-# Render Blueprint for the Django Student Information System.
+# Render Blueprint for the Maricar Student Management System (Django).
 # The database is hosted on Neon, so no Render database is provisioned here.
 # Set DATABASE_URL to the Neon connection string when creating the Blueprint.
 services:
