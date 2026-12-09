@@ -62,7 +62,7 @@ class TeacherForm(forms.ModelForm):
         ]
         widgets = {
             'first_name': forms.TextInput(attrs={'placeholder': 'First name'}),
-            'middle_name': forms.TextInput(attrs={'placeholder': 'Middle name (optional)'}),
+            'middle_name': forms.TextInput(attrs={'placeholder': 'Middle Name (optional)'}),
             'last_name': forms.TextInput(attrs={'placeholder': 'Last name'}),
             'email': forms.EmailInput(attrs={'placeholder': 'teacher@example.com'}),
             'department': forms.TextInput(attrs={'placeholder': 'e.g. College of Computer Studies'}),
